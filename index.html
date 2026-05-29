@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deteksi Penyakit Kulit AI</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f0f2f5;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+      .container {
+        background-color: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 400px;
+        text-align: center;
+      }
+      h2 {
+        color: #333;
+        margin-bottom: 20px;
+      }
+      .upload-area {
+        border: 2px dashed #007bff;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        background-color: #f8fbff;
+      }
+      input[type="file"] {
+        display: none;
+      }
+      .custom-file-upload {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-block;
+        font-weight: bold;
+        transition: background-color 0.3s;
+      }
+      .custom-file-upload:hover {
+        background-color: #0056b3;
+      }
+      #preview-gambar {
+        max-width: 100%;
+        max-height: 250px;
+        margin-top: 15px;
+        border-radius: 8px;
+        display: none;
+      }
+      button {
+        background-color: #28a745;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 6px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        width: 100%;
+        transition: background-color 0.3s;
+      }
+      button:hover {
+        background-color: #218838;
+      }
+      #kotak-hasil {
+        margin-top: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        background-color: #e9ecef;
+        display: none;
+      }
+      #teks-hasil {
+        font-size: 16px;
+        color: #333;
+        margin: 0;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Deteksi Cacar dengan AI</h2>
+
+      <div class="upload-area">
+        <label for="input-foto" class="custom-file-upload">
+          Pilih Foto Ruam Kulit
+        </label>
+        <input
+          type="file"
+          id="input-foto"
+          accept="image/*"
+          onchange="previewImage(event)"
+        />
+
+        <img id="preview-gambar" alt="Preview" />
+      </div>
+
+      <button onclick="kirimKeAI()">Analisis Gambar</button>
+
+      <div id="kotak-hasil">
+        <p id="teks-hasil"></p>
+      </div>
+    </div>
+
+    <script>
+      function previewImage(event) {
+        const reader = new FileReader();
+        reader.onload = function () {
+          const output = document.getElementById("preview-gambar");
+          output.src = reader.result;
+          output.style.display = "block";
+        };
+        if (event.target.files[0]) {
+          reader.readAsDataURL(event.target.files[0]);
+        }
+      }
+
+      async function kirimKeAI() {
+        const fileInput = document.getElementById("input-foto");
+        const file = fileInput.files[0];
+
+        if (!file) {
+          alert("Silakan pilih gambar terlebih dahulu!");
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const kotakHasil = document.getElementById("kotak-hasil");
+        const teksHasil = document.getElementById("teks-hasil");
+
+        kotakHasil.style.display = "block";
+        kotakHasil.style.backgroundColor = "#fff3cd";
+        teksHasil.innerHTML =
+          "<em>AI sedang menganalisis gambar... Mohon tunggu.</em>";
+
+        try {
+          const response = await fetch("http://127.0.0.1:5000/prediksi", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.status === "sukses") {
+            kotakHasil.style.backgroundColor = "#d4edda";
+            teksHasil.innerHTML =
+              "<strong>Hasil Diagnosis:</strong><br><span style='font-size:20px; color:#155724;'>" +
+              data.penyakit +
+              "</span><br><br>" +
+              "<strong>Tingkat Keyakinan AI:</strong> " +
+              data.akurasi +
+              "%";
+          } else {
+            kotakHasil.style.backgroundColor = "#f8d7da";
+            teksHasil.innerHTML = "<strong>Error:</strong> " + data.error;
+          }
+        } catch (error) {
+          console.error("Koneksi terputus:", error);
+          kotakHasil.style.backgroundColor = "#f8d7da";
+          teksHasil.innerHTML =
+            "<strong>Gagal terhubung ke AI.</strong><br>Pastikan server Python (app.py) sedang berjalan di terminal VS Code!";
+        }
+      }
+    </script>
+  </body>
+</html>
